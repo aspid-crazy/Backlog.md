@@ -1,0 +1,29 @@
+/* The webview host updates these variables whenever the active color theme changes. */
+body {
+  --color-paper: var(--vscode-editor-background);
+  --color-surface: var(--vscode-sideBar-background, var(--color-paper));
+  --color-surface-2: var(--vscode-editorWidget-background, var(--color-surface));
+  --color-hover: var(--vscode-list-hoverBackground, var(--color-surface-2));
+  --color-line: var(--vscode-contrastBorder, var(--vscode-panel-border, var(--vscode-widget-border)));
+  --color-line-soft: var(--color-line);
+  --color-ink: var(--vscode-editor-foreground);
+  --color-ink-2: var(--vscode-foreground);
+  --color-ink-3: var(--vscode-descriptionForeground);
+  --color-on-ink: var(--vscode-editor-background);
+  --color-accent: var(--vscode-focusBorder);
+  --color-accent-text: var(--vscode-textLink-foreground);
+  --color-accent-strong: var(--vscode-focusBorder);
+  --color-you: var(--vscode-editorWarning-foreground);
+  --color-you-bg: var(--color-surface-2);
+  --color-blocked: var(--vscode-errorForeground);
+  --color-blocked-bg: var(--color-surface-2);
+  background: var(--color-paper);
+  color: var(--color-ink);
+}
+
+body:is(.vscode-dark, .vscode-high-contrast) { color-scheme: dark; }
+body:is(.vscode-light, .vscode-high-contrast-light) { color-scheme: light; }
+select, option {
+  background: var(--vscode-dropdown-background);
+  color: var(--vscode-dropdown-foreground);
+}

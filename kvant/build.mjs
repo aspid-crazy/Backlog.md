@@ -41,7 +41,7 @@ writeFileSync(
   "module.exports=" +
     JSON.stringify({
       script: ui.outputFiles[0].text,
-      style: compiler.build([...candidates]),
+      style: compiler.build([...candidates]) + readFileSync("editor-theme.css", "utf8"),
     }) +
     ";\n",
 );

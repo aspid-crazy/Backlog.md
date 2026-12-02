@@ -10,6 +10,6 @@ export interface Task {
     description?: string;
 }
 export function parseTask(content: string): Task;
-export function serializeTask(task: Task): string;
+export function serializeTask(task: Task, originalContent?: string): string;
 export function parseFrontmatter(content: string): {content: string; data: Record<string, unknown>};
 export function stringifyFrontmatter(content: string, data: Record<string, unknown>): string;

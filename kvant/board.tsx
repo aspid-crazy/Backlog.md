@@ -20,30 +20,15 @@ const tasks = cards.map((c) => ({
   title: c.title,
   status: columns.find((s) => s.id === c.stage).title,
 }));
-document.documentElement.classList.toggle(
-  "dark",
-  document.body.classList.contains("vscode-dark"),
-);
 function Board() {
   const levels = useSubtaskLevels();
   const nesting = createUnfilteredNesting(tasks);
-  const [active, open] = React.useState(null);
-  const card = cards.find((c) => c.id === active);
+  const open = (id: string) => send("open", {card: id});
   return (
     <>
       <header className="flex items-center gap-3 p-3">
-        <select
-          aria-label="Доска"
-          value={board.id}
-          onChange={(e) => send("select", { board: e.target.value })}
-        >
-          {boards.map((b) => (
-            <option value={b.id} key={b.id}>
-              {b.title}
-            </option>
-          ))}
-        </select>
         <button onClick={() => send("create")}>Добавить задачу</button>
+        <button onClick={() => send("start")}>Запустить воркера…</button>
       </header>
       <main className="flex gap-4 overflow-x-auto p-3">
         {columns.map((s) => (
@@ -78,43 +63,6 @@ function Board() {
           </section>
         ))}
       </main>
-      {card && (
-        <aside
-          className="fixed right-0 top-0 h-full w-96 overflow-auto p-4 bg-surface border"
-          style={{ background: "var(--vscode-editor-background)" }}
-        >
-          <button onClick={() => open(null)}>Закрыть</button>
-          <h2>{card.title}</h2>
-          <p>{card.task.description}</p>
-          {!card.automation && !card.reviews.length && (
-            <button
-              onClick={() =>
-                send("describe", {
-                  card: card.id,
-                  previous: card.task.description ?? "",
-                })
-              }
-            >
-              Изменить описание
-            </button>
-          )}
-          {card.reviews.map((r, i) => (
-            <details key={i}>
-              <summary>
-                {r.stage} · {r.answer}
-              </summary>
-              <p>{r.acceptance}</p>
-              <pre>{r.evidence}</pre>
-            </details>
-          ))}
-          <p>{card.automation?.error}</p>
-          {card.stage && (!card.automation || card.automation.error) && (
-            <button onClick={() => send("start", { card: card.id })}>
-              Запустить воркера
-            </button>
-          )}
-        </aside>
-      )}
     </>
   );
 }
