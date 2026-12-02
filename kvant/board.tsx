@@ -21,6 +21,7 @@ const tasks = cards.map((c) => ({
   status: columns.find((s) => s.id === c.stage).title,
 }));
 function Board() {
+  const [dragSource, setDragSource] = React.useState<string | null>(null);
   const levels = useSubtaskLevels();
   const nesting = createUnfilteredNesting(tasks);
   const open = (id: string) => send("open", {card: id});
@@ -58,6 +59,13 @@ function Board() {
                 nesting={nesting}
                 subtaskLevels={levels}
                 onOpenTask={(t) => open(t.id)}
+                dragSourceStatus={dragSource}
+                onDragStart={({ status }) => setDragSource(status)}
+                onDragEnd={() => setDragSource(null)}
+                onTaskReorder={({ taskId, orderedTaskIds }) => {
+                  const card = cards.find(c => c.id === taskId);
+                  if (card) send("drop", { card: taskId, source: card.stage, target: s.id, orderedTaskIds });
+                }}
               />
             </div>
           </section>
