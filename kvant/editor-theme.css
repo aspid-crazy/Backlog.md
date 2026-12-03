@@ -27,3 +27,12 @@ select, option {
   background: var(--vscode-dropdown-background);
   color: var(--vscode-dropdown-foreground);
 }
+@property --kvant-worker-angle {syntax:'<angle>';initial-value:0deg;inherits:false}
+[data-kvant-working=true] {
+  border: 2px solid transparent;
+  background: linear-gradient(var(--vscode-editor-background),var(--vscode-editor-background)) padding-box,
+    conic-gradient(from var(--kvant-worker-angle),var(--vscode-focusBorder),var(--vscode-chat-inputWorkingBorderColor1,var(--vscode-progressBar-background)),var(--vscode-editor-background),var(--vscode-focusBorder)) border-box;
+  animation: kvant-worker-turn 2s linear infinite;
+}
+@keyframes kvant-worker-turn {to {--kvant-worker-angle:360deg}}
+@media(prefers-reduced-motion:reduce){[data-kvant-working=true]{animation:none}}

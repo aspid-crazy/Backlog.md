@@ -7,7 +7,7 @@ import {
   createUnfilteredNesting,
   useSubtaskLevels,
 } from "../src/web/lib/task-nesting";
-const { boards, board, cards } = JSON.parse(
+const { board, cards, roles } = JSON.parse(
   document.getElementById("state")!.textContent!,
 );
 const api = acquireVsCodeApi();
@@ -18,9 +18,12 @@ const tasks = cards.map((c) => ({
   ...c.task,
   id: c.id,
   title: c.title,
+  kvantWorking: !!(c.automation && ((c.stage && !c.automation.error) || c.flow?.maintenance.some(job => !job.compactAt && !job.error))),
+  kvantChat: Object.keys(c.flow?.sessions ?? {}).length > 0,
   status: columns.find((s) => s.id === c.stage).title,
 }));
 function Board() {
+  const [adding, setAdding] = React.useState<"createBoard" | "addStage" | null>(null);
   const [dragSource, setDragSource] = React.useState<string | null>(null);
   const levels = useSubtaskLevels();
   const nesting = createUnfilteredNesting(tasks);
@@ -28,12 +31,32 @@ function Board() {
   return (
     <>
       <header className="flex items-center gap-3 p-3">
+        <button onClick={() => setAdding("createBoard")}>Добавить доску</button>
+        <button onClick={() => setAdding("addStage")}>Добавить колонку</button>
         <button onClick={() => send("create")}>Добавить задачу</button>
         <button onClick={() => send("start")}>Запустить воркера…</button>
       </header>
+      {adding && <form key={adding} className="flex items-center gap-3 p-3" onSubmit={event => {
+        event.preventDefault();
+        const data = new FormData(event.currentTarget);
+        send(adding, Object.fromEntries(data));
+        setAdding(null);
+      }}>
+        {adding === "createBoard" && <label>Название доски <input name="title" required autoFocus /></label>}
+        <label>Название колонки <input name="stageTitle" required autoFocus={adding === "addStage"} /></label>
+        <label>Агент колонки <select aria-label="Агент колонки" name="role" defaultValue="coder">
+          {roles.map(role => <option key={role}>{role}</option>)}
+        </select></label>
+        <button type="submit">Создать</button>
+        <button type="button" onClick={() => setAdding(null)}>Отмена</button>
+      </form>}
       <main className="flex gap-4 overflow-x-auto p-3">
         {columns.map((s) => (
           <section key={s.title} className="min-w-72 flex-1">
+            {s.id && <label>Агент <select aria-label={'Агент колонки ' + s.title} value={s.role}
+                onChange={event => send("setStageRole", {stage: s.id, role: event.target.value})}>
+                {[...new Set([...roles, s.role])].map(role => <option key={role}>{role}</option>)}
+              </select></label>}
             {s.id && (
               <button onClick={() => send("configure", { stage: s.id })}>
                 Критерии приёмки
@@ -43,6 +66,12 @@ function Board() {
               onClickCapture={(e) => {
                 const a = e.target.closest("a");
                 if (a) {
+                  if (a.dataset.workerChat) {
+                    e.preventDefault();
+                    e.stopPropagation();
+                    send("chat", {card:a.dataset.workerChat});
+                    return;
+                  }
                   const id = taskRouteOf(new URL(a.href).pathname)?.taskId;
                   if (id) {
                     e.preventDefault();

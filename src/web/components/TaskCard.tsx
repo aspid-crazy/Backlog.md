@@ -208,6 +208,7 @@ const TaskCard: React.FC<TaskCardProps> = ({
           isDragging || (isSelected && isSelectionDragging) ? 'opacity-50 transform rotate-2 scale-105' : ''
         } ${isSelected ? 'border-accent-strong ring-2 ring-accent-strong' : ''}`}
         aria-selected={isSelected}
+        data-kvant-working={(task as typeof task & {kvantWorking?:boolean}).kvantWorking || undefined}
         {...dragEvents}
         onClickCapture={selectOnModifierClick}
         onClick={(event) => {
@@ -215,6 +216,7 @@ const TaskCard: React.FC<TaskCardProps> = ({
         }}
       >
         <div className="p-3">
+          {(task as typeof task & {kvantChat?:boolean}).kvantChat && <a href="#worker" data-worker-chat={task.id}>Чат воркера</a>}
           {/* Header row: the same priority and ID as a row of the list, and the acceptance-criteria ring. A subtask's
               card names its parent before its ID; in a narrow card the ID then moves to a line of its own. */}
           <div className="flex flex-wrap items-center gap-x-2 gap-y-1">
