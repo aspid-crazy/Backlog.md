@@ -14,12 +14,15 @@ const api = acquireVsCodeApi();
 const send = (action, extra = {}) =>
   api.postMessage({ action, board: board.id, ...extra });
 const columns = [...board.stages, { id: null, title: "Готово" }];
-const tasks = cards.map((c) => ({
+const closedCount = (kind: string) => cards.filter((c) => c.closed === kind).length;
+// A card leaves the columns when it is cancelled from the first column or archived from «Готово».
+const tasks = cards.filter((c) => !c.closed).map((c) => ({
   ...c.task,
   id: c.id,
   title: c.title,
   kvantWorking: !!(c.automation && ((c.stage && !c.automation.error) || c.flow?.maintenance.some(job => !job.compactAt && !job.error))),
   kvantChat: Object.keys(c.flow?.sessions ?? {}).length > 0,
+  kvantClose: c.stage === null ? "archived" : c.stage === board.stages[0]?.id ? "cancelled" : undefined,
   status: columns.find((s) => s.id === c.stage).title,
 }));
 function Board() {
@@ -29,14 +32,14 @@ function Board() {
   const nesting = createUnfilteredNesting(tasks);
   const open = (id: string) => send("open", {card: id});
   return (
-    <>
-      <header className="flex items-center gap-3 p-3">
+    <div className="flex h-screen flex-col">
+      <header className="flex shrink-0 items-center gap-3 p-3">
         <button onClick={() => setAdding("createBoard")}>Добавить доску</button>
         <button onClick={() => setAdding("addStage")}>Добавить колонку</button>
         <button onClick={() => send("create")}>Добавить задачу</button>
         <button onClick={() => send("start")}>Запустить воркера…</button>
       </header>
-      {adding && <form key={adding} className="flex items-center gap-3 p-3" onSubmit={event => {
+      {adding && <form key={adding} className="flex shrink-0 items-center gap-3 p-3" onSubmit={event => {
         event.preventDefault();
         const data = new FormData(event.currentTarget);
         send(adding, Object.fromEntries(data));
@@ -50,9 +53,10 @@ function Board() {
         <button type="submit">Создать</button>
         <button type="button" onClick={() => setAdding(null)}>Отмена</button>
       </form>}
-      <main className="flex gap-4 overflow-x-auto p-3">
+      {/* The board fills the window and scrolls inside it, so the horizontal scrollbar stays in view however tall the columns are. */}
+      <main className="flex min-h-0 flex-1 gap-4 overflow-auto p-3">
         {columns.map((s) => (
-          <section key={s.title} className="min-w-72 flex-1">
+          <section key={s.title} className="min-w-72 flex-1 shrink-0">
             {s.id && <label>Агент <select aria-label={'Агент колонки ' + s.title} value={s.role}
                 onChange={event => send("setStageRole", {stage: s.id, role: event.target.value})}>
                 {[...new Set([...roles, s.role])].map(role => <option key={role}>{role}</option>)}
@@ -70,6 +74,12 @@ function Board() {
                     e.preventDefault();
                     e.stopPropagation();
                     send("chat", {card:a.dataset.workerChat});
+                    return;
+                  }
+                  if (a.dataset.closeCard) {
+                    e.preventDefault();
+                    e.stopPropagation();
+                    send("close", {card:a.dataset.closeCard, kind:a.dataset.closeKind});
                     return;
                   }
                   const id = taskRouteOf(new URL(a.href).pathname)?.taskId;
@@ -100,7 +110,11 @@ function Board() {
           </section>
         ))}
       </main>
-    </>
+      <footer className="flex shrink-0 items-center gap-3 border-t border-line p-3">
+        <button onClick={() => send("closedList", { kind: "cancelled" })}>Отменённые: {closedCount("cancelled")}</button>
+        <button onClick={() => send("closedList", { kind: "archived" })}>Выполненные: {closedCount("archived")}</button>
+      </footer>
+    </div>
   );
 }
 createRoot(document.getElementById("board")).render(
